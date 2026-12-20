@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "answer-me-with-html": {
+      "commit": "2025df59acca9ebf3eccb3cd3ccb73b9fac6157a",
+      "computedHash": "feaad3f668bcc7583fe6a47cfc0daf49c5abc65555a3e1ff46f3516d7fd2b277",
+      "skillPath": "skills/answer-me-with-html/SKILL.md",
+      "source": "QingYunA/answer-me-with-html",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
