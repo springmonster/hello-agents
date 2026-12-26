@@ -137,37 +137,48 @@ python3 --version
 
 确保显示 Python 3.10 或更高版本。
 
+### 3.3 安装 uv（推荐）
+
+项目根目录已提供 `pyproject.toml` 和 `uv.lock`，推荐使用 [uv](https://docs.astral.sh/uv/) 管理 Python 虚拟环境和依赖：
+
+```bash
+# macOS / Linux
+curl -LsSf https://astral.sh/uv/install.sh | sh
+# macOS 也可以用 Homebrew
+brew install uv
+
+# Windows（PowerShell）
+powershell -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+验证安装：
+
+```bash
+uv --version
+```
+
 ## 四、项目环境配置
 
-### 4.1 创建虚拟环境（推荐）
+### 4.1 同步项目环境（推荐）
 
 ```bash
-# 进入项目目录
-cd "hello-agents"
+# 进入项目根目录
+cd hello-agents
 
-# 创建虚拟环境
-python -m venv venv
-
-# 激活虚拟环境
-# Windows:
-venv\Scripts\activate
-# macOS/Linux:
-source venv/bin/activate
+# 创建 .venv 并安装 pyproject.toml 中的全部依赖
+uv sync
 ```
 
-### 4.2 安装依赖包
+无需手动激活虚拟环境，后续使用 `uv run` 执行命令即可。
+
+如果不用 `uv sync`，也可以手动创建虚拟环境并安装依赖（注意命令里的版本约束要加引号，避免终端把 `>` 解析为重定向）：
 
 ```bash
-# 安装核心依赖
-pip install requests>=2.31.0
-pip install tavily-python>=0.3.0
-pip install openai>=1.0.0
-
-# 可选：安装其他常用包
-pip install python-dotenv>=1.0.0
+uv venv
+uv pip install "requests>=2.31.0" "tavily-python>=0.3.0" "openai>=1.0.0" "python-dotenv>=1.0.0"
 ```
 
-### 4.3 环境变量配置
+### 4.2 环境变量配置
 
 #### 方法一：使用 .env 文件（推荐）
 
@@ -218,34 +229,34 @@ source ~/.bashrc
 
 ## 五、代码配置
 
-### 5.1 修改 FirstAgentTest.py 配置
+### 5.1 确认 FirstAgentTest.py 配置
 
-打开 `code/chapter1/FirstAgentTest.py` 文件，找到第 143-148 行的配置部分：
+`code/chapter1/FirstAgentTest.py` 会自动加载项目根目录的 `.env`，并优先读取其中的 `OPENAI_API_KEY`、`OPENAI_BASE_URL`、`MODEL_NAME` 和 `TAVILY_API_KEY`：
 
 ```python
-# --- 1. 配置LLM客户端 ---
-# 请根据您使用的服务，将这里替换成对应的凭证和地址
-API_KEY = "YOUR_API_KEY"
-BASE_URL = "YOUR_BASE_URL"
-MODEL_ID = "YOUR_MODEL_ID"
-os.environ['TAVILY_API_KEY'] = "YOUR_TAVILY_API_KEY"
+load_dotenv(Path(__file__).resolve().parents[2] / ".env")
+
+API_KEY = os.environ.get("OPENAI_API_KEY", "YOUR_API_KEY")
+BASE_URL = os.environ.get("OPENAI_BASE_URL", "YOUR_BASE_URL")
+MODEL_ID = os.environ.get("MODEL_NAME", "YOUR_MODEL_ID")
+os.environ.setdefault("TAVILY_API_KEY", "YOUR_TAVILY_API_KEY")
 ```
 
-**替换为您的实际配置：**
+按第四章完成 `.env` 配置后即可直接运行，无需修改代码。如果不想使用 `.env`，也可以直接在代码中填入实际值。
 
-#### 使用 AIHubmix 的配置示例：
-```python
-API_KEY = "your_aihubmix_api_key"
-BASE_URL = "https://aihubmix.com/v1"
-MODEL_ID = "coding-glm-4.7-free"
-os.environ['TAVILY_API_KEY'] = "YOUR_TAVILY_API_KEY"
+#### 使用 AIHubmix 的 `.env` 配置示例：
+```env
+OPENAI_API_KEY=your_aihubmix_api_key
+OPENAI_BASE_URL=https://aihubmix.com/v1
+MODEL_NAME=coding-glm-4.7-free
+TAVILY_API_KEY=your_tavily_api_key
 ```
 
 ## 六、运行验证
 
 ### 6.1 测试网络连接
 
-首先测试各个 API 的连通性：
+首先测试各个 API 的连通性（可将下方代码保存为 `test_api.py`，在项目根目录执行 `uv run python test_api.py`）：
 
 ```python
 # 测试天气 API
@@ -297,13 +308,17 @@ except Exception as e:
 
 ### 6.2 运行完整程序
 
-```bash
-# 确保在正确目录
-cd "hello-agents\code\chapter1"
+在项目根目录执行：
 
-# 运行程序
-python FirstAgentTest.py
+```bash
+# 确保在项目根目录（能看到 pyproject.toml 的目录）
+cd hello-agents
+
+# 使用 uv 运行程序
+uv run python code/chapter1/FirstAgentTest.py
 ```
+
+也可以在 `code/chapter1` 目录下运行 `uv run python FirstAgentTest.py`，`uv` 会自动找到项目根目录的虚拟环境。
 
 ### 6.3 预期输出
 
@@ -340,25 +355,26 @@ Observation: 根据搜索，为您找到以下信息：...
 
 ### 7.1 依赖安装问题
 
-**问题：pip 安装速度慢**
+**问题：`uv` 下载依赖速度慢**
 
-解决方案：使用国内镜像源
+解决方案：同步时指定国内镜像源
 ```bash
-# 临时使用清华镜像
-pip install -i https://pypi.tuna.tsinghua.edu.cn/simple requests tavily-python openai
-
-# 永久配置镜像源
-pip config set global.index-url https://pypi.tuna.tsinghua.edu.cn/simple
+uv sync --default-index https://pypi.tuna.tsinghua.edu.cn/simple
 ```
 
-**问题：ModuleNotFoundError**
+**问题：`ModuleNotFoundError`（缺少 `requests` / `tavily` / `openai` / `dotenv`）**
 
 解决方案：
 ```bash
-# 确认虚拟环境已激活
-# 重新安装缺失的包
-pip install requests tavily-python openai python-dotenv
+# 在项目根目录同步依赖
+uv sync
+# 通过 uv run 运行，确保使用项目虚拟环境
+uv run python code/chapter1/FirstAgentTest.py
 ```
+
+**问题：`zsh: no such file or directory: =2.31.0` 之类的报错**
+
+原因是版本约束没有加引号，被终端当成了输出重定向。请使用 `uv sync`，或手动安装时写成 `uv pip install "requests>=2.31.0" "tavily-python>=0.3.0" "openai>=1.0.0" "python-dotenv>=1.0.0"`。
 
 ### 7.2 API 调用问题
 

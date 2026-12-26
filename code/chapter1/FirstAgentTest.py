@@ -139,13 +139,18 @@ class OpenAICompatibleClient:
             return "错误：调用语言模型服务时出错。"
 
 import re
+from pathlib import Path
+from dotenv import load_dotenv
+
+# 读取项目根目录的 .env（也可以通过系统环境变量配置）
+load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
 # --- 1. 配置LLM客户端 ---
-# 请根据您使用的服务，将这里替换成对应的凭证和地址
-API_KEY = "YOUR_API_KEY"
-BASE_URL = "YOUR_BASE_URL"
-MODEL_ID = "YOUR_MODEL_ID"
-os.environ['TAVILY_API_KEY'] = "YOUR_TAVILY_API_KEY"
+# 优先读取环境变量，未配置时可在这里直接填入凭证和地址
+API_KEY = os.environ.get("OPENAI_API_KEY", "YOUR_API_KEY")
+BASE_URL = os.environ.get("OPENAI_BASE_URL", "YOUR_BASE_URL")
+MODEL_ID = os.environ.get("MODEL_NAME", "YOUR_MODEL_ID")
+os.environ.setdefault("TAVILY_API_KEY", "YOUR_TAVILY_API_KEY")
 
 llm = OpenAICompatibleClient(
     model=MODEL_ID,
